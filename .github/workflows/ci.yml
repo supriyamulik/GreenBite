@@ -1,0 +1,68 @@
+name: GreenBite CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+
+  backend-api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: backend/api/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  backend-sql:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/sql_service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: pip install -r requirements.txt
+      - run: python manage.py test
+
+  backend-ml:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/ml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Tesseract OCR & OpenCV system libraries
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr libgl1 libglib2.0-0
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s . -p "test_*.py" -v
