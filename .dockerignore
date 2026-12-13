@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.env
+.env.*
+__pycache__
+*.pyc
+.venv
+venv
+*.log
+test_expiry.png

@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: greenbite-frontend
+  labels:
+    app: greenbite-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: greenbite-frontend
+  template:
+    metadata:
+      labels:
+        app: greenbite-frontend
+    spec:
+      containers:
+        - name: greenbite-frontend
+          image: greenbite-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: greenbite-frontend
+spec:
+  selector:
+    app: greenbite-frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
+  type: ClusterIP

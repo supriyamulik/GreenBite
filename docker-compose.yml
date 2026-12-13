@@ -1,0 +1,44 @@
+services:
+  api:
+    build:
+      context: ./backend/api
+    container_name: greenbite-api
+    ports:
+      - "5001:5001"
+    env_file:
+      - ./backend/api/.env
+    restart: unless-stopped
+
+  ml:
+    build:
+      context: ./backend/ml
+    container_name: greenbite-ml
+    ports:
+      - "5000:5000"
+    environment:
+      - ML_PORT=5000
+      - TESSERACT_PATH=tesseract
+      - FLASK_DEBUG=false
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_DATABASE_URL: ${VITE_FIREBASE_DATABASE_URL:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_STORAGE_BUCKET: ${VITE_FIREBASE_STORAGE_BUCKET:-}
+        VITE_FIREBASE_MESSAGING_SENDER_ID: ${VITE_FIREBASE_MESSAGING_SENDER_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+        VITE_SPOONACULAR_API_KEY: ${VITE_SPOONACULAR_API_KEY:-}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5001}
+        VITE_ML_API_URL: ${VITE_ML_API_URL:-http://localhost:5000}
+    container_name: greenbite-frontend
+    ports:
+      - "5173:8080"
+    depends_on:
+      - api
+      - ml
+    restart: unless-stopped
