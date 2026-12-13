@@ -40,6 +40,7 @@ import {
   getExpiryStatus,
   parseExpiryDate,
 } from "@/lib/dateUtils";
+import { fetchSqlSummary } from "@/lib/sqlAudit";
 import { useAuth } from "@/UserContext";
 
 function DashboardPage() {
@@ -47,6 +48,7 @@ function DashboardPage() {
   const [userStats, setUserStats] = useState({ itemsConsumed: 0, donationsCount: 0 });
   const [loadingItems, setLoadingItems] = useState(true);
   const [sortType, setSortType] = useState("expiryDate");
+  const [sqlSummary, setSqlSummary] = useState(undefined);
 
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -82,6 +84,16 @@ function DashboardPage() {
       unsubStats();
     };
   }, [userId]);
+
+  useEffect(() => {
+    let active = true;
+    fetchSqlSummary().then((summary) => {
+      if (active) setSqlSummary(summary);
+    });
+    return () => {
+      active = false;
+    };
+  }, [foodItems.length]);
 
   const { expiringSoon, expired, fresh, expiryAlerts, expiringNames } = useMemo(() => {
     let soon = 0;
@@ -346,6 +358,37 @@ function DashboardPage() {
               <p className="text-muted-foreground">
                 No expiring soon or expired items. Everything looks fresh!
               </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>SQL Audit Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {sqlSummary === undefined ? (
+              <p className="text-sm text-muted-foreground">Loading SQL audit summary...</p>
+            ) : sqlSummary === null ? (
+              <p className="text-sm text-muted-foreground">
+                SQL audit service is currently unavailable. Core inventory tracking remains active.
+              </p>
+            ) : (sqlSummary.by_action?.length || 0) === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No SQL audit events recorded yet. Add, consume, or donate an item to log activity.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {sqlSummary.by_action.map((entry) => (
+                  <div key={entry.action} className="rounded-lg border p-3">
+                    <p className="text-xs uppercase text-muted-foreground">{entry.action}</p>
+                    <p className="text-2xl font-bold">{entry.count}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Total qty: {entry.total_quantity ?? 0}
+                    </p>
+                  </div>
+                ))}
+              </div>
             )}
           </CardContent>
         </Card>

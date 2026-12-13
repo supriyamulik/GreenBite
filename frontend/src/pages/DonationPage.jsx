@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { database } from "@/firebaseConfig";
 import { formatExpiryDate } from "@/lib/dateUtils";
+import { logFoodEvent } from "@/lib/sqlAudit";
 import { useAuth } from "@/UserContext";
 
 const STATUS_BADGE = {
@@ -118,6 +119,13 @@ function DonationPage() {
       });
       await update(ref(database, `users/${userId}/stats`), {
         donationsCount: increment(1),
+      });
+      logFoodEvent({
+        item_name: item.name,
+        category: item.category || "Other",
+        action: "donated",
+        quantity: Number(item.quantity) || 1,
+        actor_email: user?.email || "",
       });
       toast.success("Donation request sent successfully!");
     } catch (error) {

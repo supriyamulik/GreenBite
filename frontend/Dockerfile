@@ -18,6 +18,7 @@ ARG VITE_FIREBASE_APP_ID
 ARG VITE_SPOONACULAR_API_KEY
 ARG VITE_API_URL=http://localhost:5001
 ARG VITE_ML_API_URL=http://localhost:5000
+ARG VITE_SQL_API_URL=http://localhost:8000
 
 RUN npm run build
 

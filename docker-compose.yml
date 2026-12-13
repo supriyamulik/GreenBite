@@ -43,6 +43,7 @@ services:
         VITE_SPOONACULAR_API_KEY: ${VITE_SPOONACULAR_API_KEY:-}
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5001}
         VITE_ML_API_URL: ${VITE_ML_API_URL:-http://localhost:5000}
+        VITE_SQL_API_URL: ${VITE_SQL_API_URL:-http://localhost:8000}
     container_name: greenbite-frontend
     ports:
       - "5173:8080"

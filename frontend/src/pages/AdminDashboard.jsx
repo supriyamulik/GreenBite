@@ -18,7 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { API_URL, ML_API_URL } from "@/config";
+import { API_URL, ML_API_URL, SQL_API_URL } from "@/config";
 import { ROLES } from "@/constants/roles";
 import { database } from "@/firebaseConfig";
 import { useTheme } from "@/ThemeContext";
@@ -29,7 +29,11 @@ const AdminDashboard = () => {
   const [pendingNgos, setPendingNgos] = useState([]);
   const [approvedNgos, setApprovedNgos] = useState([]);
   const [tickets, setTickets] = useState([]);
-  const [serviceHealth, setServiceHealth] = useState({ email: "checking", ml: "checking" });
+  const [serviceHealth, setServiceHealth] = useState({
+    email: "checking",
+    ml: "checking",
+    sql: "checking",
+  });
 
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -72,7 +76,8 @@ const AdminDashboard = () => {
     Promise.all([
       fetch(`${API_URL}/health`).then((r) => (r.ok ? "online" : "offline")).catch(() => "offline"),
       fetch(`${ML_API_URL}/health`).then((r) => (r.ok ? "online" : "offline")).catch(() => "offline"),
-    ]).then(([email, ml]) => setServiceHealth({ email, ml }));
+      fetch(`${SQL_API_URL}/health`).then((r) => (r.ok ? "online" : "offline")).catch(() => "offline"),
+    ]).then(([email, ml, sql]) => setServiceHealth({ email, ml, sql }));
 
     return () => {
       unsubUsers();
@@ -217,6 +222,9 @@ const AdminDashboard = () => {
                 </Badge>
                 <Badge variant={serviceHealth.ml === "online" ? "secondary" : "destructive"}>
                   ML: {serviceHealth.ml}
+                </Badge>
+                <Badge variant={serviceHealth.sql === "online" ? "secondary" : "destructive"}>
+                  SQL: {serviceHealth.sql}
                 </Badge>
               </div>
             </CardContent>

@@ -13,6 +13,7 @@ import { NotificationSettingsDialog } from "@/components/items/NotificationSetti
 import { API_URL, ML_API_URL } from "@/config";
 import { database } from "@/firebaseConfig";
 import { formatExpiryDate, getDaysUntilExpiry, parseExpiryDate } from "@/lib/dateUtils";
+import { logFoodEvent } from "@/lib/sqlAudit";
 import { useAuth } from "@/UserContext";
 
 function getMillisecondsUntilTime(hour, minute, period) {
@@ -64,6 +65,7 @@ function ItemPage() {
   const [foodItems, setFoodItems] = useState([]);
   const [editingItemId, setEditingItemId] = useState(null);
   const [newItem, setNewItem] = useState(INITIAL_ITEM_STATE);
+  const loggedExpiredIdsRef = useRef(new Set());
 
   useEffect(() => {
     if (!userId) {
@@ -97,6 +99,35 @@ function ItemPage() {
       unsubPrefs();
     };
   }, [userId]);
+
+  useEffect(() => {
+    if (!userId || foodItems.length === 0) return;
+
+    foodItems.forEach((item) => {
+      const daysLeft = getDaysUntilExpiry(item.expiryDate);
+      if (
+        daysLeft !== null &&
+        daysLeft < 0 &&
+        !item.expiryLoggedToSql &&
+        !loggedExpiredIdsRef.current.has(item.id)
+      ) {
+        loggedExpiredIdsRef.current.add(item.id);
+        logFoodEvent({
+          item_name: item.name,
+          category: item.category || "Other",
+          action: "expired",
+          quantity: Number(item.quantity) || 1,
+          actor_email: user?.email || "",
+        }).then((ok) => {
+          if (ok) {
+            update(ref(database, `users/${userId}/foodItems/${item.id}`), {
+              expiryLoggedToSql: true,
+            }).catch(() => {});
+          }
+        });
+      }
+    });
+  }, [foodItems, user?.email, userId]);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -155,6 +186,13 @@ function ItemPage() {
       });
       await update(ref(database, `users/${userId}/stats`), {
         itemsLogged: increment(1),
+      });
+      logFoodEvent({
+        item_name: itemName,
+        category: "Produce",
+        action: "added",
+        quantity: 1,
+        actor_email: user?.email || "",
       });
     } catch (error) {
       toast.error("Failed to add item to inventory: " + error.message);
@@ -327,6 +365,13 @@ function ItemPage() {
         await update(ref(database, `users/${userId}/stats`), {
           itemsLogged: increment(1),
         });
+        logFoodEvent({
+          item_name: newItem.name.trim(),
+          category: newItem.category || "Other",
+          action: "added",
+          quantity: parsedQuantity,
+          actor_email: user?.email || "",
+        });
         toast.success("Food item added successfully!");
       }
 
@@ -357,6 +402,13 @@ function ItemPage() {
       await remove(ref(database, `users/${userId}/foodItems/${item.id}`));
       await update(ref(database, `users/${userId}/stats`), {
         itemsConsumed: increment(1),
+      });
+      logFoodEvent({
+        item_name: item.name,
+        category: item.category || "Other",
+        action: "consumed",
+        quantity: Number(item.quantity) || 1,
+        actor_email: user?.email || "",
       });
       if (editingItemId === item.id) {
         handleCancelEdit();

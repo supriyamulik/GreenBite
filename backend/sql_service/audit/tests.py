@@ -34,3 +34,12 @@ class FoodEventLogTests(TestCase):
         self.assertEqual(summary_res.status_code, 200)
         self.assertEqual(summary_res.json()["by_action"][0]["action"], "donated")
         self.assertEqual(summary_res.json()["by_action"][0]["total_quantity"], 5.0)
+
+    def test_cors_headers_and_preflight(self):
+        preflight = self.client.options("/api/logs/", HTTP_ORIGIN="http://localhost:5173")
+        self.assertEqual(preflight.status_code, 204)
+        self.assertEqual(preflight["Access-Control-Allow-Origin"], "http://localhost:5173")
+
+        res = self.client.get("/health", HTTP_ORIGIN="http://localhost:5173")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Access-Control-Allow-Origin"], "http://localhost:5173")
