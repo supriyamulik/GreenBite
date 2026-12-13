@@ -1,0 +1,51 @@
+{
+  "rules": {
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "users": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())"
+      }
+    },
+    "ngos": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        "donations": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    "pendingNgos": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())"
+      }
+    },
+    "donations": {
+      ".read": "auth != null",
+      "$donationId": {
+        ".write": "auth != null && (!data.exists() ? newData.child('donorId').val() === auth.uid : (data.child('donorId').val() === auth.uid || data.child('ngoId').val() === auth.uid || root.child('admins').child(auth.uid).exists()))"
+      }
+    },
+    "campaigns": {
+      ".read": "auth != null",
+      "$campaignId": {
+        ".write": "auth != null && (!data.exists() || data.child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || newData.child('creatorId').val() === data.child('creatorId').val())"
+      }
+    },
+    "feedback": {
+      ".read": "auth != null",
+      "$ticketId": {
+        ".write": "auth != null && (!data.exists() || data.child('userId').val() === auth.uid || root.child('admins').child(auth.uid).exists())"
+      }
+    }
+  }
+}

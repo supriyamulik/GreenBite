@@ -1,0 +1,54 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Dependencies & Build Outputs
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Environment files
+.env
+.env.*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ML Model weights (too large for git — host externally)
+*.pt
+
+# Vendored ML code (install via pip instead)
+yolov5/
+
+# Python cache & virtualenvs
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Debug output
+processed.jpg
+
+# Legacy env sample
+envSample
+
+# Internal audit / scratch notes
+implementation_plan.md
+improvements.md
+learn.md
