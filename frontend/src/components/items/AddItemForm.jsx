@@ -21,6 +21,7 @@ export function AddItemForm({
   setNewItem,
   editingItemId,
   isUploadingOcr,
+  isCameraAvailable = false,
   onSubmit,
   onCancelEdit,
   onImageUpload,
@@ -125,10 +126,12 @@ export function AddItemForm({
 
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit">{editingItemId ? "Update Item" : "Add Item"}</Button>
-            <Button type="button" variant="outline" onClick={onOpenCamera}>
-              <Camera className="mr-2 h-4 w-4" />
-              Scan with Camera
-            </Button>
+            {isCameraAvailable && (
+              <Button type="button" variant="outline" onClick={onOpenCamera}>
+                <Camera className="mr-2 h-4 w-4" />
+                Scan with Camera
+              </Button>
+            )}
             <Label
               htmlFor="ocr-upload"
               className="inline-flex items-center gap-2 cursor-pointer rounded-md border border-input bg-background px-4 py-2 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"

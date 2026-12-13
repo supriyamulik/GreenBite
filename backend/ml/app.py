@@ -108,31 +108,61 @@ def preprocess_image(image):
 def clean_text(text):
     """Normalize common OCR misinterpretations."""
     text = text.replace("*P", "EXP").replace("E:", "EXP").replace("ExP", "EXP")
-    return re.sub(r"[^a-zA-Z0-9/:\-.\s]", "", text)
+    return re.sub(r"[^a-zA-Z0-9/:\-.\s,]", "", text)
+
+
+MONTH_NAMES = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+)
 
 
 def normalize_date_string(raw_date):
-    """Parse common date strings and normalize to YYYY-MM-DD when possible."""
-    cleaned = raw_date.strip().replace(".", "/").replace("-", "/")
+    """Parse numeric and month-name date strings and normalize to YYYY-MM-DD."""
+    cleaned_numeric = raw_date.strip().replace(".", "/").replace("-", "/")
     for fmt in ("%d/%m/%Y", "%d/%m/%y", "%Y/%m/%d", "%m/%d/%Y", "%m/%Y", "%m/%y"):
         try:
-            parsed = datetime.strptime(cleaned, fmt)
+            parsed = datetime.strptime(cleaned_numeric, fmt)
             return parsed.strftime("%Y-%m-%d")
         except ValueError:
             continue
+
+    # Normalize month-name date strings (e.g. "DEC 20, 2026", "20-Dec-2026", "December 20 2026")
+    cleaned_alpha = re.sub(r"(\d)(?:st|nd|rd|th)\b", r"\1", raw_date.strip(), flags=re.IGNORECASE)
+    cleaned_alpha = re.sub(r"[/.,\-]+", " ", cleaned_alpha)
+    cleaned_alpha = re.sub(r"\s+", " ", cleaned_alpha).strip()
+
+    for fmt in (
+        "%b %d %Y",
+        "%B %d %Y",
+        "%d %b %Y",
+        "%d %B %Y",
+        "%b %d %y",
+        "%B %d %y",
+        "%d %b %y",
+        "%d %B %y",
+        "%b %Y",
+        "%B %Y",
+    ):
+        try:
+            parsed = datetime.strptime(cleaned_alpha, fmt)
+            return parsed.strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+
     return raw_date.strip()
 
 
-def extract_expiry_date(image):
-    """Extract and normalize an expiry date from an image using Tesseract OCR."""
-    processed_image = preprocess_image(image)
-    raw_text = pytesseract.image_to_string(processed_image, config=r"--oem 3 --psm 6")
-    text = clean_text(raw_text)
-
+def _match_date_in_text(text):
     patterns = [
-        r"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*(\d{4}[/-]\d{1,2}[/-]\d{1,2})",
-        r"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})",
-        r"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*(\d{1,2}[/-]\d{2,4})",
+        rf"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*(\d{{4}}[/-]\d{{1,2}}[/-]\d{{1,2}})",
+        rf"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*(\d{{1,2}}[/.-]\d{{1,2}}[/.-]\d{{2,4}})",
+        rf"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*({MONTH_NAMES}[\s.,/-]+\d{{1,2}}(?:st|nd|rd|th)?[\s.,/-]+\d{{2,4}})",
+        rf"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*(\d{{1,2}}(?:st|nd|rd|th)?[\s.,/-]+{MONTH_NAMES}[\s.,/-]+\d{{2,4}})",
+        rf"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*({MONTH_NAMES}[\s.,/-]+\d{{2,4}})",
+        rf"(?:EXP|Expiry|Best Before|Use By|BB)[\s:.]*(\d{{1,2}}[/-]\d{{2,4}})",
+        rf"\b({MONTH_NAMES}[\s.,/-]+\d{{1,2}}(?:st|nd|rd|th)?[\s.,/-]+\d{{2,4}})\b",
+        rf"\b(\d{{1,2}}(?:st|nd|rd|th)?[\s.,/-]+{MONTH_NAMES}[\s.,/-]+\d{{2,4}})\b",
         r"(\d{4}[/-]\d{1,2}[/-]\d{1,2})",
         r"(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})",
     ]
@@ -141,8 +171,21 @@ def extract_expiry_date(image):
         match = re.search(pattern, text, re.IGNORECASE)
         if match:
             return normalize_date_string(match.group(1))
-
     return None
+
+
+def extract_expiry_date(image):
+    """Extract and normalize an expiry date from an image using Tesseract OCR."""
+    processed_image = preprocess_image(image)
+    raw_text = pytesseract.image_to_string(processed_image, config=r"--oem 3 --psm 6")
+    matched = _match_date_in_text(clean_text(raw_text))
+    if matched:
+        return matched
+
+    # Fallback on grayscale image in case adaptive thresholding eroded thin/light fonts
+    gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    fallback_text = pytesseract.image_to_string(gray_image, config=r"--oem 3 --psm 6")
+    return _match_date_in_text(clean_text(fallback_text))
 
 
 @app.route("/health", methods=["GET"])

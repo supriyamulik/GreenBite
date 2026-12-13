@@ -37,6 +37,7 @@ function ItemPage() {
   const [isNotificationScheduled, setIsNotificationScheduled] = useState(false);
 
   const [isScannerModalOpen, setIsScannerModalOpen] = useState(false);
+  const [isCameraAvailable, setIsCameraAvailable] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isUploadingOcr, setIsUploadingOcr] = useState(false);
@@ -50,6 +51,23 @@ function ItemPage() {
   const [editingItemId, setEditingItemId] = useState(null);
   const [newItem, setNewItem] = useState(INITIAL_ITEM_STATE);
   const loggedExpiredIdsRef = useRef(new Set());
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${ML_API_URL}/health`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active) {
+          setIsCameraAvailable(Boolean(data?.modelLoaded));
+        }
+      })
+      .catch(() => {
+        if (active) setIsCameraAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!userId) {
@@ -495,27 +513,30 @@ function ItemPage() {
           setNewItem={setNewItem}
           editingItemId={editingItemId}
           isUploadingOcr={isUploadingOcr}
+          isCameraAvailable={isCameraAvailable}
           onSubmit={handleSubmitItem}
           onCancelEdit={handleCancelEdit}
           onImageUpload={handleImageUpload}
           onOpenCamera={() => setIsScannerModalOpen(true)}
         />
 
-        <CameraScanner
-          open={isScannerModalOpen}
-          onOpenChange={setIsScannerModalOpen}
-          videoRef={videoRef}
-          canvasRef={canvasRef}
-          isCameraOpen={isCameraOpen}
-          isProcessing={isProcessing}
-          detectedItems={detectedItems}
-          onStartCamera={startCamera}
-          onStopCamera={() => {
-            stopCamera();
-            toast.info("Camera stopped");
-          }}
-          onCaptureAndDetect={captureAndDetect}
-        />
+        {isCameraAvailable && (
+          <CameraScanner
+            open={isScannerModalOpen}
+            onOpenChange={setIsScannerModalOpen}
+            videoRef={videoRef}
+            canvasRef={canvasRef}
+            isCameraOpen={isCameraOpen}
+            isProcessing={isProcessing}
+            detectedItems={detectedItems}
+            onStartCamera={startCamera}
+            onStopCamera={() => {
+              stopCamera();
+              toast.info("Camera stopped");
+            }}
+            onCaptureAndDetect={captureAndDetect}
+          />
+        )}
 
         <FoodItemsTable
           foodItems={foodItems}
