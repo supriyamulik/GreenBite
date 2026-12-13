@@ -52,3 +52,6 @@ envSample
 implementation_plan.md
 improvements.md
 learn.md
+
+# SQLite local database
+*.sqlite3

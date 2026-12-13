@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: greenbite-sql
+  labels:
+    app: greenbite-sql
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: greenbite-sql
+  template:
+    metadata:
+      labels:
+        app: greenbite-sql
+    spec:
+      containers:
+        - name: greenbite-sql
+          image: greenbite-sql:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: greenbite-sql
+spec:
+  selector:
+    app: greenbite-sql
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP

@@ -21,6 +21,14 @@ services:
       - FLASK_DEBUG=false
     restart: unless-stopped
 
+  sql_service:
+    build:
+      context: ./backend/sql_service
+    container_name: greenbite-sql
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./frontend
