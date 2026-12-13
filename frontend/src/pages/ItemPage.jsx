@@ -16,22 +16,6 @@ import { formatExpiryDate, getDaysUntilExpiry, parseExpiryDate } from "@/lib/dat
 import { logFoodEvent } from "@/lib/sqlAudit";
 import { useAuth } from "@/UserContext";
 
-function getMillisecondsUntilTime(hour, minute, period) {
-  const now = new Date();
-  const targetTime = new Date();
-
-  let hour24 = parseInt(hour, 10);
-  if (period === "PM" && hour24 !== 12) hour24 += 12;
-  if (period === "AM" && hour24 === 12) hour24 = 0;
-
-  targetTime.setHours(hour24, parseInt(minute, 10), 0, 0);
-  if (targetTime <= now) {
-    targetTime.setDate(targetTime.getDate() + 1);
-  }
-
-  return targetTime.getTime() - now.getTime();
-}
-
 const INITIAL_ITEM_STATE = {
   name: "",
   category: "Produce",
@@ -296,29 +280,6 @@ function ItemPage() {
     },
     [foodItems, user?.email, userId]
   );
-
-  useEffect(() => {
-    if (foodItems.length === 0 || !userId || !user?.email || !notificationsEnabled) {
-      return;
-    }
-
-    let timeoutId;
-    const scheduleNextNotification = () => {
-      const msUntilNotification = getMillisecondsUntilTime(
-        notificationTime.hour,
-        notificationTime.minute,
-        notificationTime.period
-      );
-
-      timeoutId = setTimeout(() => {
-        sendExpiryAlerts();
-        scheduleNextNotification();
-      }, msUntilNotification);
-    };
-
-    scheduleNextNotification();
-    return () => clearTimeout(timeoutId);
-  }, [foodItems.length, notificationTime, notificationsEnabled, sendExpiryAlerts, user?.email, userId]);
 
   const handleSubmitItem = async (e) => {
     e.preventDefault();

@@ -55,3 +55,7 @@ learn.md
 
 # SQLite local database
 *.sqlite3
+
+# Firebase Admin service account credentials
+*serviceAccount*.json
+*firebase-adminsdk*.json
