@@ -20,6 +20,9 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
+          env:
+            - name: CORS_ORIGIN
+              value: "*"
           readinessProbe:
             httpGet:
               path: /health

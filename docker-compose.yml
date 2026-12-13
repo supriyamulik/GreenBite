@@ -6,7 +6,8 @@ services:
     ports:
       - "5001:5001"
     env_file:
-      - ./backend/api/.env
+      - path: ./backend/api/.env
+        required: false
     restart: unless-stopped
 
   ml:
